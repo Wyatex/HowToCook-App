@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -30,8 +31,15 @@ val topLevelRoutes = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App() {
-    val themeSettings = remember { mutableStateOf(ThemeSettings()) }
+fun App(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    onThemeChange: (Boolean) -> Unit = {}
+) {
+    val themeSettings = remember { mutableStateOf(ThemeSettings(isDarkMode = darkTheme)) }
+
+    LaunchedEffect(themeSettings.value.isDarkMode) {
+        onThemeChange(themeSettings.value.isDarkMode)
+    }
 
     CompositionLocalProvider(LocalThemeSettings provides themeSettings) {
         AppTheme {

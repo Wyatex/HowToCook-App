@@ -8,6 +8,14 @@ fun main() = application {
         onCloseRequest = ::exitApplication,
         title = "HowToCook",
     ) {
-        App()
+        App(
+            onThemeChange = { isDark ->
+                // @todo windows下头顶原生的Windows标题栏没能成功变色
+                window.rootPane.putClientProperty("jetbrains.awt.windowDarkAppearance", isDark)
+                // Also setting it globally for components
+                System.setProperty("apple.awt.application.appearance", if (isDark) "system" else "Light")
+                javax.swing.SwingUtilities.updateComponentTreeUI(window)
+            }
+        )
     }
 }
