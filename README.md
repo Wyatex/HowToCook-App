@@ -118,5 +118,5 @@
 <br>
 
 <div align="center">
-  <i>Made with ❤️ by JetBrains Compose & You.</i>
+  <i>Made with ❤️ by JetBrains Compose & Antigravity Cli.</i>
 </div>
