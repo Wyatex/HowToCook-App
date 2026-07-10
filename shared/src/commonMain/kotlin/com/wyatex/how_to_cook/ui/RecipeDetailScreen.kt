@@ -17,11 +17,22 @@ import com.wyatex.how_to_cook.data.ResourceRepository
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import com.wyatex.how_to_cook.navigation.LocalAnimatedVisibilityScope
+import com.wyatex.how_to_cook.navigation.LocalSharedTransitionScope
+import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun RecipeDetailScreen(encodedPath: String) {
     val actualPath = encodedPath.replace("___", "/")
     var markdownContent by remember { mutableStateOf<String?>(null) }
+    var transitionFinished by remember { mutableStateOf(false) }
+    
+    LaunchedEffect(Unit) {
+        delay(300)
+        transitionFinished = true
+    }
     
     LaunchedEffect(actualPath) {
         markdownContent = ResourceRepository.loadMarkdown(actualPath)
@@ -65,9 +76,25 @@ fun RecipeDetailScreen(encodedPath: String) {
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        if (markdownContent == null) {
-            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+    val sharedTransitionScope = LocalSharedTransitionScope.current
+    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
+
+    var boxModifier = Modifier.fillMaxSize()
+    if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            boxModifier = Modifier
+                .sharedBounds(
+                    sharedContentState = rememberSharedContentState(key = "recipe_$encodedPath"),
+                    animatedVisibilityScope = animatedVisibilityScope
+                )
+                .then(boxModifier)
+        }
+    }
+
+    Box(modifier = boxModifier) {
+        if (markdownContent == null || !transitionFinished) {
+            // Show nothing or a subtle indicator while transitioning
+            // This prevents the heavy Markdown parser from dropping animation frames
         } else {
             Markdown(
                 content = markdownContent!!,

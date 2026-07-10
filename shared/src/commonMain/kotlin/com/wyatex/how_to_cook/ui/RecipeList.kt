@@ -14,8 +14,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.wyatex.how_to_cook.data.RecipeItem
 import com.wyatex.how_to_cook.data.ResourceRepository
+import com.wyatex.how_to_cook.navigation.LocalAnimatedVisibilityScope
+import com.wyatex.how_to_cook.navigation.LocalSharedTransitionScope
 import org.jetbrains.compose.resources.decodeToImageBitmap
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun RecipeList(items: List<RecipeItem>, onItemClick: (String) -> Unit) {
     val categoryTranslations = mapOf(
@@ -63,13 +67,28 @@ fun RecipeList(items: List<RecipeItem>, onItemClick: (String) -> Unit) {
             }
             
             items(subItems) { item ->
+                val encodedPath = item.path.replace("/", "___")
+                val sharedTransitionScope = LocalSharedTransitionScope.current
+                val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
+
+                var cardModifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        onItemClick("RecipeDetail/$encodedPath")
+                    }
+
+                if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+                    with(sharedTransitionScope) {
+                        cardModifier = Modifier
+                            .sharedBounds(
+                                sharedContentState = rememberSharedContentState(key = "recipe_$encodedPath"),
+                                animatedVisibilityScope = animatedVisibilityScope
+                            ).then(cardModifier)
+                    }
+                }
+
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            val encodedPath = item.path.replace("/", "___")
-                            onItemClick("RecipeDetail/$encodedPath")
-                        },
+                    modifier = cardModifier,
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
                     Column {
