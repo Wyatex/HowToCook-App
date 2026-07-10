@@ -13,7 +13,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavType
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.wyatex.how_to_cook.navigation.AppNavGraph
@@ -46,6 +48,7 @@ fun App(
             val navController = rememberNavController()
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentDestination = navBackStackEntry?.destination
+            val scrollBehavior = key(navBackStackEntry?.id) { TopAppBarDefaults.pinnedScrollBehavior() }
 
             BoxWithConstraints {
                 val isWideScreen = maxWidth > 600.dp
@@ -53,12 +56,32 @@ fun App(
                 val showBackButton = currentDestination != null && !isTopLevel
 
                 Scaffold(
+                    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                     topBar = {
                         TopAppBar(
                             colors = TopAppBarDefaults.topAppBarColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                scrolledContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             ),
-                            title = { Text("做饭指南") },
+                            title = {
+                                val route = currentDestination?.route ?: ""
+                                if (route.startsWith("RecipeDetail")) {
+                                    val path = navBackStackEntry?.arguments?.let { NavType.StringType.get(it, "path") } ?: ""
+                                    val recipeName = path.substringAfterLast("___").removeSuffix(".md")
+                                    
+                                    val isScrolled = scrollBehavior.state.contentOffset < -100f || scrollBehavior.state.overlappedFraction > 0.01f
+                                    androidx.compose.animation.Crossfade(targetState = isScrolled) { scrolled ->
+                                        if (scrolled) {
+                                            Text(recipeName)
+                                        } else {
+                                            Text("做饭指南")
+                                        }
+                                    }
+                                } else {
+                                    Text("做饭指南")
+                                }
+                            },
+                            scrollBehavior = scrollBehavior,
                             navigationIcon = {
                                 if (showBackButton) {
                                     IconButton(onClick = { navController.navigateUp() }) {
