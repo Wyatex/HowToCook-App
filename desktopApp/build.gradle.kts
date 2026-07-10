@@ -15,6 +15,11 @@ dependencies {
     implementation(libs.compose.uiToolingPreview)
 }
 
+kotlin {
+    jvmToolchain(21)
+}
+
+
 compose.desktop {
     application {
         mainClass = "com.wyatex.how_to_cook.MainKt"

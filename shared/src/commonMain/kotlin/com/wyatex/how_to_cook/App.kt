@@ -1,47 +1,141 @@
 package com.wyatex.how_to_cook
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.wyatex.how_to_cook.navigation.AppNavGraph
+import com.wyatex.how_to_cook.theme.AppTheme
+import com.wyatex.how_to_cook.theme.LocalThemeSettings
+import com.wyatex.how_to_cook.theme.ThemeSettings
 
-import howtocook.shared.generated.resources.Res
-import howtocook.shared.generated.resources.compose_multiplatform
+data class TopLevelRoute(val name: String, val route: String, val icon: ImageVector)
 
+val topLevelRoutes = listOf(
+    TopLevelRoute("主页", "Home", Icons.Filled.Home),
+    TopLevelRoute("烹饪技巧", "CookingTips", Icons.Filled.Info),
+    TopLevelRoute("所有菜谱", "AllRecipes", Icons.AutoMirrored.Filled.List)
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@Preview
 fun App() {
-    MaterialTheme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
-            }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
+    val themeSettings = remember { mutableStateOf(ThemeSettings()) }
+
+    CompositionLocalProvider(LocalThemeSettings provides themeSettings) {
+        AppTheme {
+            val navController = rememberNavController()
+            val navBackStackEntry by navController.currentBackStackEntryAsState()
+            val currentDestination = navBackStackEntry?.destination
+
+            BoxWithConstraints {
+                val isWideScreen = maxWidth > 600.dp
+                val isTopLevel = topLevelRoutes.any { it.route == currentDestination?.route }
+                val showBackButton = currentDestination != null && !isTopLevel
+
+                Scaffold(
+                    topBar = {
+                        TopAppBar(
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            ),
+                            title = { Text("做饭指南") },
+                            navigationIcon = {
+                                if (showBackButton) {
+                                    IconButton(onClick = { navController.navigateUp() }) {
+                                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                                    }
+                                }
+                            },
+                            actions = {
+                                if (currentDestination?.route != "Settings") {
+                                    IconButton(onClick = { navController.navigate("Settings") }) {
+                                        Icon(Icons.Filled.Settings, contentDescription = "设置")
+                                    }
+                                }
+                            }
+                        )
+                    },
+                    bottomBar = {
+                        if (!isWideScreen && isTopLevel) {
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                topLevelRoutes.forEach { topLevelRoute ->
+                                    NavigationBarItem(
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                            unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                            unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                        ),
+                                        icon = { Icon(topLevelRoute.icon, contentDescription = topLevelRoute.name) },
+                                        label = { Text(topLevelRoute.name) },
+                                        selected = currentDestination?.hierarchy?.any { it.route == topLevelRoute.route } == true,
+                                        onClick = {
+                                            navController.navigate(topLevelRoute.route) {
+                                                popUpTo(navController.graph.startDestinationRoute ?: "Home") { saveState = true }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        } else {
+                            Spacer(Modifier.height(0.dp))
+                        }
+                    }
+                ) { innerPadding ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    ) {
+                        if (isWideScreen && isTopLevel) {
+                            NavigationRail(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                topLevelRoutes.forEach { topLevelRoute ->
+                                    NavigationRailItem(
+                                        colors = NavigationRailItemDefaults.colors(
+                                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                            unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                            unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                        ),
+                                        icon = { Icon(topLevelRoute.icon, contentDescription = topLevelRoute.name) },
+                                        label = { Text(topLevelRoute.name) },
+                                        selected = currentDestination?.hierarchy?.any { it.route == topLevelRoute.route } == true,
+                                        onClick = {
+                                            navController.navigate(topLevelRoute.route) {
+                                                popUpTo(navController.graph.startDestinationRoute ?: "Home") { saveState = true }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        AppNavGraph(
+                            navController = navController,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
